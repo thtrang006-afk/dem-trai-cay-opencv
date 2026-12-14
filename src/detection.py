@@ -28,7 +28,7 @@ import numpy as np
 
 from .config import (ACTIVE_COLORS, ALL_LABELS, CLASS_INFO, COLOR_RANGES, DISPLAY_CLASSES, ENGINES, METHODS,
                      MODEL_PATH, NEG_LABEL, PARAMS, YOLO_CONF)
-from .preprocessing import foreground_mask, color_mask, fruit_mask, preprocess
+from .preprocessing import foreground_mask, color_mask, fruit_mask, preprocess, object_mask
 
 
 @dataclass
@@ -359,15 +359,14 @@ def find_candidates(image_bgr, method="watershed", classifier=None, p=None):
     clf = classifier or get_classifier("svm")
     img, s = preprocess(image_bgr, p)
     min_area = p["min_area_frac"] * img.shape[0] * img.shape[1]
-    if p.get("use_plain_bg"):
-        fg, hsv = foreground_mask(img, p)
-        if fg is not None:                                # nền trơn: tách tiền cảnh rồi phân loại từng vùng
-            cands = _candidates_one_color(img, hsv, fg, method, clf, p, min_area) if fg.any() else []
-            good = [c for c in cands if c["label"] != NEG_LABEL]
-            if good:
-                amax = max(c["area_small"] for c in good)
-                cands = [c for c in cands if c["area_small"] >= p["rel_max_min_plain"] * amax]
-            return cands, s, fg, hsv
+    fg, hsv = object_mask(img, p)
+    if fg is not None:                                    # nền trắng / nền trơn: tách tiền cảnh rồi phân loại từng vùng
+        cands = _candidates_one_color(img, hsv, fg, method, clf, p, min_area) if fg.any() else []
+        good = [c for c in cands if c["label"] != NEG_LABEL]
+        if good:
+            amax = max(c["area_small"] for c in good)
+            cands = [c for c in cands if c["area_small"] >= p["rel_max_min_plain"] * amax]
+        return cands, s, fg, hsv
     union, hsv = fruit_mask(img, p)                       # mặt nạ hợp mọi dải màu
     color_px = {c: color_mask(hsv, COLOR_RANGES[c]) > 0 for c in ACTIVE_COLORS}
     color_cl = {c: fruit_mask(img, p, [c])[0] > 0 for c in ACTIVE_COLORS}
@@ -408,7 +407,9 @@ def _candidates_one_color(img, hsv, mask, method, clf, p, min_area):
     cands, rest, single = [], np.zeros_like(mask), []
     for f, (reg, off, sp), lab in zip(feats, infos, labels):
         x0, y0 = off
-        if lab == "chuoi" and sp[1] >= min_area:
+        if lab == "chuoi" and sp[1] >= min_area and _round_pieces(reg, p):
+            rest[y0:y0 + reg.shape[0], x0:x0 + reg.shape[1]] |= reg   # 2+ quả tròn (cam) dính nhau, không phải nải chuối
+        elif lab == "chuoi" and sp[1] >= min_area:
             cands.append(_cand(f, lab, sp, off, "vung"))
         elif (method != "contour" and sp[3] >= p["single_aspect"] and sp[4] >= p["single_solidity"]
               and sp[1] < p["single_max_frac"] * mask.size):
@@ -440,6 +441,20 @@ def _candidates_one_color(img, hsv, mask, method, clf, p, min_area):
         med = float(np.median([c["area_small"] for c in piece_cands]))
         piece_cands = [c for c in piece_cands if c["area_small"] >= p["rel_area_min"] * med]
     return cands + piece_cands
+
+
+def _round_pieces(reg, p):
+    """Vùng bị phân loại là chuối nhưng thực ra là 2+ quả tròn chạm nhau (2 quả cam vàng):
+    tách thử bằng watershed; nếu được >= 2 mảnh và mảnh nào cũng tròn, đặc (độ tròn >= 0,7,
+    tỉ lệ cạnh >= 0,75, độ đặc >= 0,9) thì trả về True. Nải chuối tách ra các mảnh dài, cong nên không thỏa."""
+    pieces = _watershed_one(reg, p)
+    if len(pieces) < 2:
+        return False
+    for r_, _ in pieces:
+        sp = shape_props(r_)
+        if sp is None or sp[2] < 0.7 or sp[3] < 0.75 or sp[4] < 0.9:
+            return False
+    return True
 
 
 def _suppress_overlaps(cands, thr=0.6):

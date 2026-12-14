@@ -30,7 +30,6 @@ CLASS_INFO = {
     "cam":     {"vi": "Cam",     "color": (0, 140, 255),   "aliases": ["orange", "oranges", "cam", "quyt", "mandarin"]},
     "dua":     {"vi": "Dứa",     "color": (0, 180, 120),   "aliases": ["pineapple", "pineapples", "dua", "thom"]},
     "dua_hau": {"vi": "Dưa hấu", "color": (80, 200, 40),   "aliases": ["watermelon", "watermelons", "dua_hau"]},
-    "chanh":   {"vi": "Chanh",   "color": (200, 160, 0),   "aliases": ["lemon", "chanh", "chanh_vang"]},
 }
 
 # Bộ phân loại SVM của phương pháp truyền thống: id 0 = "không phải quả"
@@ -50,6 +49,10 @@ ACTIVE_COLORS = ["do", "cam", "vang", "xanh", "tim"]
 
 # ------------------------------------------------------------------ tham số xử lý
 PARAMS = {
+    "plain_strict_max": 5.0, # viền ảnh lệch màu <= 5 (nền trắng tinh, tập dễ) -> tách theo khoảng cách màu LAB
+    "use_white_bg": True,    # nền trắng/xám không màu (vải nhăn, có bóng): tách quả bằng ngưỡng Otsu trên kênh S
+    "white_bg_max_s": 80,    # viền ảnh có S trung vị < 80 -> coi là nền không màu
+    "white_bg_min_t": 40.0,  # ngưỡng S tối thiểu
     "use_plain_bg": True,    # ảnh nền trơn: tách quả theo độ khác màu so với nền (ổn định hơn dải màu)
     "plain_bg_max": 15.0,    # độ lệch màu của viền ảnh nhỏ hơn ngưỡng này -> coi là nền trơn
     "fg_min_dist": 18.0,     # khoảng cách màu tối thiểu so với nền để là tiền cảnh

@@ -1,0 +1,3 @@
+HUẤN LUYỆN BỘ PHÂN LOẠI SVM (OpenCV, kernel RBF, trainAuto 5-fold)
+C = 62.5, gamma = 0.5063
+train: 3719 mẫu, accuracy 98.17%

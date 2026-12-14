@@ -195,3 +195,46 @@ def foreground_mask(img_small, p=None):
     mask = ((d > t) * 255).astype(np.uint8)
     min_area = p["min_area_frac"] * mask.shape[0] * mask.shape[1]
     return clean_mask(mask, p, min_area * 0.5), hsv
+
+
+# ----------------------------------------------------------------------------- nền trắng/xám nhăn, có bóng
+def white_bg_mask(img_small, p=None):
+    """Tách quả khỏi NỀN TRẮNG / XÁM KHÔNG MÀU (vải, giấy) kể cả khi nền nhăn, có bóng đổ, sáng không đều.
+    Nền trắng hay bóng của nó đều có độ bão hòa S thấp, còn táo, chuối, cam có màu đậm (S cao), nên chỉ cần
+    ngưỡng Otsu trên kênh S của toàn ảnh. Chỉ dùng khi viền ảnh có S trung vị thấp (nền không màu) và phân
+    bố S có 2 cụm rõ. Trả về (mặt nạ, hsv) hoặc (None, hsv)."""
+    p = p or PARAMS
+    hsv = cv2.cvtColor(img_small, cv2.COLOR_BGR2HSV)
+    S = hsv[:, :, 1]
+    border_s = _border_pixels(hsv)[:, 1]
+    if np.median(border_s) > p["white_bg_max_s"]:
+        return None, hsv
+    t, _ = cv2.threshold(S, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    t = max(float(t), p["white_bg_min_t"])
+    hi = S[S > t]
+    if hi.size < 0.005 * S.size or hi.mean() - S[S <= t].mean() < p["s_gap"]:
+        return None, hsv                                  # không có 2 cụm S rõ ràng
+    mask = ((S > t) * 255).astype(np.uint8)
+    min_area = p["min_area_frac"] * mask.shape[0] * mask.shape[1]
+    return clean_mask(mask, p, min_area * 0.5), hsv
+
+
+def object_mask(img_small, p=None):
+    """Chọn cách tách tiền cảnh theo loại nền (dùng chung cho nhận diện và lấy mẫu huấn luyện):
+      1. Nền trơn tuyệt đối (viền ảnh gần như đồng màu, độ lệch LAB <= plain_strict_max, vd. ảnh nền trắng tinh
+         của tập dễ): khoảng cách màu LAB so với nền (foreground_mask).
+      2. Nền trắng/xám không màu nhưng nhăn, có bóng, sáng không đều (ảnh tự chụp trên vải): ngưỡng Otsu kênh S.
+      3. Nền trơn có độ lệch vừa: foreground_mask.
+    Trả về (mặt nạ, hsv) hoặc (None, hsv) nếu không thuộc trường hợp nào (dùng phân đoạn theo dải màu)."""
+    p = p or PARAMS
+    if p.get("use_plain_bg") and background_model(img_small)[1] <= p["plain_strict_max"]:
+        mask, hsv = foreground_mask(img_small, p)
+        if mask is not None:
+            return mask, hsv
+    if p.get("use_white_bg"):
+        mask, hsv = white_bg_mask(img_small, p)
+        if mask is not None:
+            return mask, hsv
+    if p.get("use_plain_bg"):
+        return foreground_mask(img_small, p)
+    return None, cv2.cvtColor(img_small, cv2.COLOR_BGR2HSV)

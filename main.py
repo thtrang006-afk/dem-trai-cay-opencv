@@ -110,7 +110,8 @@ def main():
     p.set_defaults(func=cmd_detect)
 
     p = sub.add_parser("train", help="Huấn luyện bộ phân loại SVM")
-    p.add_argument("--train", default=str(DATASET_DIR / "train"))
+    p.add_argument("--train", nargs="+", default=[str(DATASET_DIR / "train"), str(DATASET_DIR / "de6" / "train")],
+                   help="1 hoặc nhiều thư mục train (gộp mẫu)")
     p.add_argument("--val", default=str(DATASET_DIR / "val"))
     p.add_argument("--max-images", type=int, default=None, help="Chỉ lấy ngẫu nhiên N ảnh (cho nhanh)")
     p.set_defaults(func=cmd_train)

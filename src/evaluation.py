@@ -29,7 +29,7 @@ from .config import (ALL_LABELS, CLASS_INFO, CLASSES, DISPLAY_CLASSES, METHODS, 
                      RESULTS_DIR)
 from .detection import (RuleClassifier, SVMClassifier, detect, region_features, reload_model, run,
                         split_contour, split_hough, split_watershed)
-from .preprocessing import foreground_mask, fruit_mask, imread_unicode, preprocess
+from .preprocessing import foreground_mask, fruit_mask, imread_unicode, preprocess, object_mask
 
 IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -47,11 +47,14 @@ def load_labels(split_dir):
     """Trả về {đường_dẫn_tương_đối: {"objects": [(label, (x,y,w,h)), ...] | None, "counts": {loại: n}}}"""
     root = Path(split_dir)
     out = {}
-    js = root / "labels.json"
-    if js.exists():
+    # labels.json ở thư mục này và ở các thư mục con trực tiếp (vd. dataset/train/chup/labels.json)
+    for js in [root / "labels.json", *sorted(root.glob("*/labels.json"))]:
+        if not js.exists():
+            continue
+        prefix = "" if js.parent == root else js.parent.name + "/"
         for rel, objs in json.loads(js.read_text(encoding="utf-8")).items():
             objs = [(o["label"], tuple(int(v) for v in o["box"])) for o in objs if o["label"] in DISPLAY_CLASSES]
-            out[rel.replace("\\", "/")] = {"objects": objs, "counts": Counter(l for l, _ in objs)}
+            out[prefix + rel.replace("\\", "/")] = {"objects": objs, "counts": Counter(l for l, _ in objs)}
     amap = _alias_map()
     for xml in root.rglob("*.xml"):
         img = next((xml.with_suffix(e) for e in IMG_EXT if xml.with_suffix(e).exists()), None)
@@ -548,9 +551,7 @@ def collect_samples(split_dir, iou_thr=0.4, neg_thr=0.15, progress=None, max_ima
     for n, (rel, info) in enumerate(items, 1):
         img = imread_unicode(Path(split_dir) / rel)
         small, s = preprocess(img, p)
-        mask, hsv = (None, None)
-        if p.get("use_plain_bg"):
-            mask, hsv = foreground_mask(small, p)        # nền trơn: cùng cách tách như lúc nhận diện
+        mask, hsv = object_mask(small, p)                # cùng cách tách tiền cảnh như lúc nhận diện
         if mask is None:
             mask, hsv = fruit_mask(small, p)
         min_area = p["min_area_frac"] * small.shape[0] * small.shape[1]
@@ -587,10 +588,20 @@ def collect_samples(split_dir, iou_thr=0.4, neg_thr=0.15, progress=None, max_ima
 
 
 def train(train_dir, val_dir=None, model_path=MODEL_PATH, log=print, max_images=None, max_samples=6000):
-    log(f"Lấy mẫu từ {train_dir} ...")
-    X, y = collect_samples(train_dir, max_images=max_images,
-                           progress=lambda i, n: print(f"\r  {i}/{n} ảnh", end="", flush=True))
-    print()
+    """train_dir: 1 thư mục hoặc danh sách thư mục (vd. dataset/train và dataset/de6/train) -> gộp mẫu."""
+    dirs = [train_dir] if isinstance(train_dir, (str, Path)) else list(train_dir)
+    Xs, ys = [], []
+    for d in dirs:
+        log(f"Lấy mẫu từ {d} ...")
+        Xd, yd = collect_samples(d, max_images=max_images,
+                                 progress=lambda i, n: print(f"\r  {i}/{n} ảnh", end="", flush=True))
+        print()
+        log(f"  {len(Xd)} mẫu")
+        if len(Xd):
+            Xs.append(Xd)
+            ys.append(yd)
+    X = np.concatenate(Xs) if Xs else np.zeros((0, 1), np.float32)
+    y = np.concatenate(ys) if ys else np.zeros(0, np.int32)
     if len(X) > max_samples:                            # SVM + trainAuto chậm khi quá nhiều mẫu
         idx = np.sort(np.random.default_rng(1).choice(len(X), max_samples, replace=False))
         X, y = X[idx], y[idx]
