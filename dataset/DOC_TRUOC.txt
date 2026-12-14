@@ -1,0 +1,1 @@
+Chép dữ liệu (ảnh + nhãn) vào train/, val/, test/chup, test/tai_ve. Xem README.md.

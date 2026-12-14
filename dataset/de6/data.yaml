@@ -1,0 +1,5 @@
+path: /content/tap_de_6loai
+train: train/images
+val: test/images
+names: ['Apple', 'Banana', 'Grape', 'Orange', 'Pineapple', 'Watermelon']
+nc: 6
