@@ -1,1 +1,0 @@
-Chép file fruit_model.pt (mô hình YOLO tải từ Colab) vào thư mục này.

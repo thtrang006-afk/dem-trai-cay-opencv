@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Kết quả sinh ra khi chạy (tạo lại được bằng lệnh)
+images/output/
+results/history/
+results/history.csv
+results/statistics*.csv
+results/anh_danh_gia/
+dataset/train/chup_tang_cuong/
+
+# Mô hình dự phòng, file tạm
+models/*_cu.*
+models/*_kaggle.*
+models/*_n.*
+*.zip
+~$*
+.DS_Store
+Thumbs.db

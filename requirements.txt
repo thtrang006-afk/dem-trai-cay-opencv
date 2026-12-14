@@ -1,6 +1,6 @@
-opencv-contrib-python>=4.8
+opencv-contrib-python>=4.8,<5   # bản 4.x có cv2.ml (SVM); bản 5.x bỏ SVM
 numpy
 matplotlib
 pillow
 pyyaml
-ultralytics>=8.3
+ultralytics>=8.3                # chỉ cần cho nhánh YOLO khi chưa có models/fruit_model.onnx

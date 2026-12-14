@@ -211,7 +211,7 @@ class FruitApp:
         elif not hasattr(cv2, "ml"):
             self.status.set("OpenCV truyền thống | thiếu module cv2.ml -> chỉ dùng được phân loại theo luật.")
         else:
-            self.status.set("OpenCV truyền thống (tách màu HSV) | chỉ phân biệt táo, cam, chuối, chanh.")
+            self.status.set("OpenCV truyền thống (nền trơn: tách theo màu nền; nền khác: tách màu HSV) | 6 loại: táo, chuối, nho, cam, dứa, dưa hấu.")
 
     def set_image(self, img, name, path=None):
         self.img, self.img_name, self.img_path, self.result, self.vis = img, name, path, None, None

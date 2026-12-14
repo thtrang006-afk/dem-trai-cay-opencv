@@ -23,7 +23,7 @@ def count_by_class(result):
 def statistics_table(result):
     """Bảng thống kê [(tên loại, số lượng, tỉ lệ %)] + dòng tổng."""
     counts, total = count_by_class(result)
-    keys = CLASSES + [k for k in DISPLAY_CLASSES if k not in CLASSES and counts[k]]   # chanh chỉ hiện khi có
+    keys = CLASSES + [k for k in DISPLAY_CLASSES if k not in CLASSES and counts[k]]   # nhãn ngoài 6 lớp (nếu có) chỉ hiện khi xuất hiện
     rows = [(CLASS_INFO[k]["vi"], counts[k], (100.0 * counts[k] / total) if total else 0.0) for k in keys]
     rows.append(("Tổng", total, 100.0 if total else 0.0))
     return rows

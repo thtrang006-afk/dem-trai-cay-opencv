@@ -1,5 +1,6 @@
 """
-SINH DỮ LIỆU TỔNG HỢP có nhãn (táo, cam, chuối, chanh) để kiểm thử và huấn luyện thử.
+SINH DỮ LIỆU TỔNG HỢP có nhãn (táo, cam, chuối) - bộ sinh ảnh vẽ đơn giản, CHỈ để thử nhanh chương trình.
+(Tập đánh giá chính là tập dễ 6 loại ghép từ Fruits-360: dataset/de6.)
 KHÔNG thay thế ảnh thật trong báo cáo.
 
 Mỗi tập (train / val / test) gồm 2 nhóm mô phỏng:
@@ -101,7 +102,7 @@ def _paint(img, m, kind, rng):
         cv2.circle(img, (int(cx), int(cy - rr * 0.85)), max(2, int(rr * 0.07)), (30, 60, 40), -1)
 
 
-def make_image(rng, group, kinds=("tao", "cam", "chuoi", "chanh")):
+def make_image(rng, group, kinds=("tao", "cam", "chuoi")):
     if group == "chup":
         h, w = int(rng.integers(900, 1200)), int(rng.integers(1200, 1600))
         img = _background(h, w, str(rng.choice(["wood", "fabric", "tile"])), rng)
